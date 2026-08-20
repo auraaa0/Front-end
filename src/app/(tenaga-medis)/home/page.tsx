@@ -1,6 +1,3 @@
-import imgLogo from "@/imports/95da2fac70b2e2724b5eb403f9459aa2f8a9d722.png";
-import imgAvatar from "@/imports/RekomendasiMenuMakanan/1d83fb33772946dc7a5d9ae07619cd5d603ea19a.png";
-
 const NAV_ITEMS = [
   {
     label: "Dashboard",
@@ -105,60 +102,9 @@ function PatientCard({ initials, name, info, note }: { initials: string; name: s
     </div>
   );
 }
-
 export default function App() {
   return (
     <div className="flex min-h-screen bg-[#f9f9ff]" style={{ fontFamily: "Poppins, sans-serif" }}>
-      {/* Sidebar */}
-      <aside className="w-56 shrink-0 relative">
-        <div className="fixed top-0 left-0 w-56 h-full bg-[#a6c4f1] rounded-r-[40px] flex flex-col py-8 px-5 z-10">
-          {/* Logo + Name */}
-          <div className="flex flex-col items-center gap-2 mb-6">
-            <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center overflow-hidden shadow">
-              <img src={imgLogo} alt="Logo" className="w-full h-full object-cover" />
-            </div>
-            <p style={{ fontWeight: 600, fontSize: 14, color: "#001c37", textAlign: "center", lineHeight: 1.3 }}>Puskesmas Halimun</p>
-            <div className="bg-white border border-[#0747a5] rounded-full px-3 py-0.5 w-full text-center">
-              <span style={{ fontWeight: 400, fontSize: 10, color: "#000" }}>Manajemen Gizi Pasien Diabetes</span>
-            </div>
-          </div>
-
-          {/* Nav */}
-          <nav className="flex flex-col gap-1 flex-1">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.label}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
-                  item.active ? "bg-white shadow" : "hover:bg-white/40"
-                }`}
-              >
-                <span className="shrink-0 w-6 flex items-center justify-center">{item.icon}</span>
-                <span
-                  style={{
-                    fontWeight: 500,
-                    fontSize: 13,
-                    color: item.muted ? "#475569" : "#00201d",
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {item.label}
-                </span>
-              </button>
-            ))}
-          </nav>
-
-          {/* Logout */}
-          <button className="mt-4 flex items-center justify-center gap-2 bg-[#ba2c27] rounded-[24px] py-3 shadow-md hover:bg-[#9e2520] transition-colors">
-            <svg width="20" height="20" viewBox="0 0 27 29.83" fill="none">
-              <path d="M10 5H5a2 2 0 00-2 2v16a2 2 0 002 2h5" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-              <path d="M18 20l5-5-5-5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M23 15H10" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <span style={{ fontWeight: 700, fontSize: 15, color: "white" }}>Log Out</span>
-          </button>
-        </div>
-      </aside>
-
       {/* Main content */}
       <main className="flex-1 min-w-0 pl-6 pr-8 py-6">
         {/* Top bar */}
@@ -180,7 +126,9 @@ export default function App() {
               <p style={{ fontWeight: 400, fontSize: 11, color: "#000" }}>Perawat Puskesmas Halimun</p>
             </div>
             <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-200 shadow">
-              <img src={imgAvatar} alt="Avatar" className="w-full h-full object-cover" />
+              <img src="images/logo-profil.png"
+               alt="Avatar" 
+               className="w-full h-full object-cover" />
             </div>
           </div>
         </div>

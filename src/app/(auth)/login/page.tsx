@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { FiEye, FiEyeOff, FiLock, FiMail } from "react-icons/fi";
+import { FiEye, FiEyeOff, FiLock, FiUser } from "react-icons/fi";
 import { useRouter, useSearchParams } from "next/navigation";
 
 interface DummyAccount {
@@ -11,72 +11,109 @@ interface DummyAccount {
   role: "admin" | "tenaga-medis";
 }
 
-const dummyAccounts: DummyAccount[] = [
-  {
-    name: "Admin A",
-    email: "admin@gmail.com",
-    password: "admin123",
-    role: "admin",
-  },
-  {
-    name: "Dina Amelia",
-    email: "medis@gmail.com",
-    password: "medis123",
-    role: "tenaga-medis",
-  },
-];
-
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const redirectPath = searchParams.get("redirect") || "/dashboard";
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem("mealplan-user");
+useEffect(() => {
+  const checkAuthenticatedUser = async () => {
+    const token = localStorage.getItem("accessToken");
 
-    if (storedUser) {
-      router.replace("/dashboard");
-    }
-  }, [router]);
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrorMessage("");
-
-    if (!email.trim() || !password.trim()) {
-      setErrorMessage("Email dan password wajib diisi.");
+    if (!token) {
       return;
     }
 
-    setIsLoading(true);
+    try {
+      const response = await fetch(
+        "http://localhost:7000/api/auth/me",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
-    setTimeout(() => {
-      const account = dummyAccounts.find((item) => item.email.toLowerCase() === email.toLowerCase().trim() && item.password === password);
+      const result = await response.json();
 
-      if (!account) {
-        setErrorMessage("Email atau password tidak sesuai.");
-        setIsLoading(false);
+      if (!response.ok) {
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("mealplan-user");
         return;
       }
 
       localStorage.setItem(
         "mealplan-user",
-        JSON.stringify({
-          name: account.name,
-          email: account.email,
-          role: account.role,
+        JSON.stringify(result.data)
+      );
+
+      const role = result.data.role.role_name;
+
+      if (role === "TENAGA_MEDIS") {
+        router.replace("/home");
+      } else if (role === "ADMIN") {
+        router.replace("/dashboard");
+      }
+    } catch (error) {
+      console.error("Check authentication error:", error);
+    }
+  };
+
+  checkAuthenticatedUser();
+}, [router]);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage("");
+
+    if (!username.trim() || !password.trim()) {
+      setErrorMessage("Username dan password wajib diisi.");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:7000/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
         }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setErrorMessage(result.message || "Login gagal.");
+        return;
+      }
+
+      localStorage.setItem("accessToken", result.token);
+
+      localStorage.setItem(
+        "mealplan-user",
+        JSON.stringify(result.data)
       );
 
       router.replace(redirectPath);
-    }, 600);
+    } catch (error) {
+      console.error("Login error:", error);
+      setErrorMessage("Tidak dapat terhubung ke server.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -107,22 +144,22 @@ export default function LoginPage() {
             <p className="mt-2 text-sm leading-6 text-[#64748b]">Masuk menggunakan akun Admin atau Tenaga Medis yang sudah terdaftar.</p>
 
             <form onSubmit={handleSubmit} className="mt-9 space-y-5">
-              {/* Email */}
+              {/* Username */}
               <div>
-                <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#293347]">
-                  Email
+                <label htmlFor="username" className="mb-2 block text-sm font-semibold text-[#293347]">
+                  Username
                 </label>
 
                 <div className="relative">
-                  <FiMail size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8491a3]" />
+                  <FiUser size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#8491a3]" />
 
                   <input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="Masukkan alamat email"
-                    autoComplete="email"
+                    id="username"
+                    type="text"
+                    value={username}
+                    onChange={(event) => setUsername(event.target.value)}
+                    placeholder="Masukkan username"
+                    autoComplete="username"
                     className="h-12 w-full rounded-lg border border-[#c5cbd3] bg-white pl-11 pr-4 text-sm text-[#263244] outline-none transition placeholder:text-[#a8adb5] focus:border-[#4169b1] focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
@@ -164,28 +201,6 @@ export default function LoginPage() {
               </button>
             </form>
 
-            {/* Akun percobaan */}
-            <div className="mt-7 space-y-3">
-              <AccountCard
-                title="Akun Admin"
-                email="admin@gmail.com"
-                password="admin123"
-                onUse={() => {
-                  setEmail("admin@gmail.com");
-                  setPassword("admin123");
-                }}
-              />
-
-              <AccountCard
-                title="Akun Tenaga Medis"
-                email="medis@gmail.com"
-                password="medis123"
-                onUse={() => {
-                  setEmail("medis@gmail.com");
-                  setPassword("medis123");
-                }}
-              />
-            </div>
           </div>
         </section>
       </div>

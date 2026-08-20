@@ -1,8 +1,7 @@
 "use client";
 import { useRouter, useParams } from "next/navigation";
-import imgAvatar from "@/imports/RekomendasiMenuMakanan/1d83fb33772946dc7a5d9ae07619cd5d603ea19a.png";
 import svgPaths from "@/imports/RekomendasiMenuMakanan/svg-ltseqt8qco";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const steps = [
   { num: 1, label: "Identitas Pasien", labelPos: "bottom" },
@@ -43,7 +42,6 @@ function StepProgress() {
       <div className="relative flex items-center justify-between">
         {steps.map((step, i) => (
           <div key={step.num} className="relative flex-1 flex flex-col items-center">
-            {/* Top label */}
             <div className="h-7 flex items-end mb-2">
               {step.labelPos === "top" && (
                 <span className="font-['Poppins',sans-serif] font-medium text-sm md:text-base text-black whitespace-nowrap">
@@ -52,20 +50,16 @@ function StepProgress() {
               )}
             </div>
 
-            {/* Circle + connecting line */}
             <div className="flex items-center w-full">
-              {/* Left connector line */}
               {i > 0 && (
                 <div className="flex-1 h-[3px] bg-[#001453] rounded-full -mr-1" />
               )}
               <StepCircle num={step.num} active={step.active} />
-              {/* Right connector line */}
               {i < steps.length - 1 && (
                 <div className="flex-1 h-[3px] bg-[#001453] rounded-full -ml-1" />
               )}
             </div>
 
-            {/* Bottom label */}
             <div className="h-7 flex items-start mt-2">
               {step.labelPos === "bottom" && (
                 <span className="font-['Poppins',sans-serif] font-medium text-sm md:text-base text-black whitespace-nowrap">
@@ -174,14 +168,54 @@ function CalcField({ label, value }: { label: string; value: string }) {
   );
 }
 
+type PatientLite = {
+  patient_name: string;
+  age: number | null;
+  gender: "MALE" | "FEMALE";
+};
+
 export default function App() {
   const router = useRouter();
   const params = useParams();
   const idPasien = params.idPasien as string;
+
+  const [patient, setPatient] = useState<PatientLite | null>(null);
+
   const [aktivitas, setAktivitas] = useState("");
   const [beratBadan, setBeratBadan] = useState("");
   const [tinggiBadan, setTinggiBadan] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
+
+  // Ambil data pasien (nama, usia, gender) buat judul & rumus BMR
+  useEffect(() => {
+    if (!idPasien) return;
+
+    const fetchPatient = async () => {
+      try {
+        const token = localStorage.getItem("accessToken");
+        if (!token) {
+          console.error("Token tidak ditemukan");
+          return;
+        }
+
+        const res = await fetch(`http://localhost:7000/api/patients/${idPasien}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) {
+          console.error("Gagal mengambil pasien:", result);
+          return;
+        }
+
+        setPatient(result.data);
+      } catch (error) {
+        console.error("Fetch patient error:", error);
+      }
+    };
+
+    fetchPatient();
+  }, [idPasien]);
 
   const bmi =
     beratBadan && tinggiBadan
@@ -199,24 +233,26 @@ export default function App() {
     very_active: 1.9,
   };
 
+  // FIX: pakai state (beratBadan/tinggiBadan) dan data pasien (age/gender)
+  // sebagai pengganti variabel usia/jenisKelamin/weight/height/age yang
+  // sebelumnya gak pernah dideklarasikan.
+  const weight = parseFloat(beratBadan);
+  const height = parseFloat(tinggiBadan);
+  const age = patient?.age ?? null;
+  const gender = patient?.gender ?? null;
+
   const bmrRaw =
-    beratBadan && tinggiBadan && usia && jenisKelamin
-        ? jenisKelamin === "Laki-laki"
-        ? 66.5 +
-            13.75 * weight +
-            5.003 * height -
-            6.75 * age
-        : 655.1 +
-            9.563 * weight +
-            1.85 * height -
-            4.676 * age
-        : null;
+    beratBadan && tinggiBadan && age !== null && gender
+      ? gender === "MALE"
+        ? 66.5 + 13.75 * weight + 5.003 * height - 6.75 * age
+        : 655.1 + 9.563 * weight + 1.85 * height - 4.676 * age
+      : null;
 
   const bmr =
-    bmrRaw && aktivitas
-      ? (bmrRaw * (activityMultipliers[aktivitas] ?? 1)).toFixed(0) + " kcal"
-      : bmrRaw
-      ? bmrRaw.toFixed(0) + " kcal"
+    bmrRaw !== null && aktivitas
+      ? String(bmrRaw * (activityMultipliers[aktivitas] ?? 1)) + " kcal"
+      : bmrRaw !== null
+      ? String(bmrRaw) + " kcal"
       : "";
 
   return (
@@ -226,8 +262,12 @@ export default function App() {
     >
       {/* Navbar */}
       <header className="w-full px-8 py-4 flex items-center justify-between">
-        {/* Keluar button */}
-        <button className="flex items-center gap-2 group">
+        <button
+          className="flex items-center gap-2 group"
+          onClick={() =>
+            router.push(`/rekomendasi-menu/${idPasien}/asesmen-kesehatan/identitas-pasien`)
+          }
+        >
           <div className="w-[41px] h-[34px] bg-white rounded-full flex items-center justify-center shadow-sm">
             <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
               <g>
@@ -240,7 +280,6 @@ export default function App() {
           </span>
         </button>
 
-        {/* User info */}
         <div className="flex items-center gap-3">
           <div className="text-right">
             <p className="font-['Poppins',sans-serif] font-medium text-black text-base leading-tight">
@@ -252,8 +291,8 @@ export default function App() {
           </div>
           <div className="w-[56px] h-[56px] rounded-full overflow-hidden flex-shrink-0">
             <img
-              src={imgAvatar}
-              alt="Annisa Wijaya"
+              src="/images/logo-profil.png"
+              alt="logo-profil"
               className="w-full h-full object-cover"
             />
           </div>
@@ -266,7 +305,7 @@ export default function App() {
           className="font-['Poppins',sans-serif] font-semibold italic text-[#001c37]"
           style={{ fontSize: "clamp(24px, 3vw, 42px)" }}
         >
-          Asesmen Kondisi&nbsp;&nbsp;- Pasien XYZ
+          Asesmen Kondisi&nbsp;&nbsp;- Pasien {patient?.patient_name || "..."}
         </h1>
         <p className="font-['Poppins',sans-serif] text-black text-base mt-2 max-w-2xl">
           Tinjau identitas, catat profil kesehatan dan hasil laboratorium pasien
@@ -303,13 +342,6 @@ export default function App() {
                 value={tinggiBadan}
                 onChange={setTinggiBadan}
               />
-              <FormField
-                label="WhatsApp"
-                placeholder="08xxxxxxxxxx"
-                required
-                value={whatsapp}
-                onChange={setWhatsapp}
-              />
             </div>
 
             {/* Right — calculated results */}
@@ -325,27 +357,20 @@ export default function App() {
           <div className="flex items-center justify-between mt-12">
             <button
               type="button"
-                    onClick={() =>
+              onClick={() =>
                     router.push(
-                        `/rekomendasi-menu/${idPasien}/asesmen-kesehatan/identitas-pasien`
+                    `/rekomendasi-menu/${idPasien}/asesmen-kesehatan/identitas-pasien`
                     )
                 }
-               className="
-                h-[43px] px-10 rounded-[10px]
-                bg-[#a18a8a] border-2 border-[#c7c7c7]
-                font-['Poppins',sans-serif] font-medium text-[#9a9a9a] text-base
-                hover:bg-[#eaeaea] transition-colors
-              "
+              className="h-11 px-8 rounded-[10px] border-[3px] border-[#c7c7c7] bg-[#f3f3f3] font-['Poppins',sans-serif] font-medium text-base text-[#9a9a9a] hover:bg-[#e8e8e8] transition-colors"
             >
               PREVIOUS
             </button>
             <button
-             onClick={() =>
-                router.push(
-                    `/rekomendasi-menu/${idPasien}/asesmen-kesehatan/hasil-lab`
-                )
-            }
-            className="
+              onClick={() =>
+                router.push(`/rekomendasi-menu/${idPasien}/asesmen-kesehatan/hasil-lab`)
+              }
+              className="
                 h-[43px] px-10 rounded-[10px]
                 bg-[#e7f1ff] border-2 border-[#c6dcff]
                 font-['Poppins',sans-serif] font-medium text-[#4f7aba] text-base
