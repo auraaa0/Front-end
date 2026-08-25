@@ -42,6 +42,8 @@ export default function Sidebar() {
   const router = useRouter();
 
   const handleLogout = () => {
+    // Hapus kedua data otentikasi agar sesi bersih
+    localStorage.removeItem("accessToken");
     localStorage.removeItem("mealplan-user");
     router.replace("/login");
   };
@@ -61,7 +63,6 @@ export default function Sidebar() {
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-3xl text-white">❤️</div>
 
         <h1 className="text-xl font-bold text-slate-800">Admin Kesehatan</h1>
-
         <p className="text-sm text-slate-500">Meal Plan Diabetes</p>
       </div>
 

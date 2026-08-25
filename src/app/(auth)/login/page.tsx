@@ -4,18 +4,11 @@ import { FormEvent, useEffect, useState } from "react";
 import { FiEye, FiEyeOff, FiLock, FiUser } from "react-icons/fi";
 import { useRouter, useSearchParams } from "next/navigation";
 
-interface DummyAccount {
-  name: string;
-  email: string;
-  password: string;
-  role: "admin" | "tenaga-medis";
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const redirectPath = searchParams.get("redirect") || "/dashboard";
+  const redirectPath = searchParams.get("redirect");
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -23,52 +16,61 @@ export default function LoginPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-useEffect(() => {
-  const checkAuthenticatedUser = async () => {
-    const token = localStorage.getItem("accessToken");
+  // Helper untuk navigasi berdasarkan role
+  const navigateByRole = (roleName: string) => {
+    const normalizedRole = roleName?.toUpperCase();
 
-    if (!token) {
+    if (redirectPath) {
+      router.replace(redirectPath);
       return;
     }
 
-    try {
-      const response = await fetch(
-        "http://localhost:7000/api/auth/me",
-        {
+    if (normalizedRole === "TENAGA_MEDIS" || normalizedRole === "TENAGA-MEDIS") {
+      router.replace("/home");
+    } else if (normalizedRole === "ADMIN") {
+      router.replace("/dashboard");
+    } else {
+      router.replace("/dashboard");
+    }
+  };
+
+  useEffect(() => {
+    const checkAuthenticatedUser = async () => {
+      const token = localStorage.getItem("accessToken");
+
+      if (!token) {
+        return;
+      }
+
+      try {
+        const response = await fetch("http://localhost:7000/api/auth/me", {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
           },
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          localStorage.removeItem("accessToken");
+          localStorage.removeItem("mealplan-user");
+          return;
         }
-      );
 
-      const result = await response.json();
+        localStorage.setItem("mealplan-user", JSON.stringify(result.data));
 
-      if (!response.ok) {
+        const role = result.data?.role?.role_name || result.data?.role;
+        navigateByRole(role);
+      } catch (error) {
+        console.error("Check authentication error:", error);
         localStorage.removeItem("accessToken");
         localStorage.removeItem("mealplan-user");
-        return;
       }
+    };
 
-      localStorage.setItem(
-        "mealplan-user",
-        JSON.stringify(result.data)
-      );
-
-      const role = result.data.role.role_name;
-
-      if (role === "TENAGA_MEDIS") {
-        router.replace("/home");
-      } else if (role === "ADMIN") {
-        router.replace("/dashboard");
-      }
-    } catch (error) {
-      console.error("Check authentication error:", error);
-    }
-  };
-
-  checkAuthenticatedUser();
-}, [router]);
+    checkAuthenticatedUser();
+  }, [router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -100,14 +102,13 @@ useEffect(() => {
         return;
       }
 
+      // Simpan data otentikasi
       localStorage.setItem("accessToken", result.token);
+      localStorage.setItem("mealplan-user", JSON.stringify(result.data));
 
-      localStorage.setItem(
-        "mealplan-user",
-        JSON.stringify(result.data)
-      );
-
-      router.replace(redirectPath);
+      // Redirect langsung sesuai role dari response login
+      const role = result.data?.role?.role_name || result.data?.role;
+      navigateByRole(role);
     } catch (error) {
       console.error("Login error:", error);
       setErrorMessage("Tidak dapat terhubung ke server.");
@@ -200,37 +201,9 @@ useEffect(() => {
                 {isLoading ? "Memproses..." : "Masuk"}
               </button>
             </form>
-
           </div>
         </section>
       </div>
     </main>
-  );
-}
-
-interface AccountCardProps {
-  title: string;
-  email: string;
-  password: string;
-  onUse: () => void;
-}
-
-function AccountCard({ title, email, password, onUse }: AccountCardProps) {
-  return (
-    <button type="button" onClick={onUse} className="w-full rounded-xl border border-[#cfe0fa] bg-[#f5f9ff] p-4 text-left transition hover:border-[#8ab8ff] hover:bg-[#edf5ff]">
-      <p className="text-xs font-bold text-[#31598d]">{title}</p>
-
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#64748b]">
-        <p>
-          Email: <span className="font-semibold">{email}</span>
-        </p>
-
-        <p>
-          Password: <span className="font-semibold">{password}</span>
-        </p>
-      </div>
-
-      <p className="mt-2 text-[11px] font-medium text-[#4169b1]">Klik untuk menggunakan akun ini</p>
-    </button>
   );
 }
